@@ -4,7 +4,7 @@
             <span class="about__outline" aria-hidden="true"></span>
             <figure class="about__main">
                 <img
-                    src="{{ asset('images/about-atelier.jpg') }}"
+                    src="{{ $aboutMainImageUrl ?? asset('images/about-atelier.jpg') }}"
                     alt="Meja kerja florist dengan rangkaian bunga, pita, dan kertas wrapping"
                     loading="lazy"
                     decoding="async"
@@ -12,7 +12,7 @@
             </figure>
             <figure class="about__inset">
                 <img
-                    src="{{ asset('images/product-gift.jpg') }}"
+                    src="{{ $aboutInsetImageUrl ?? asset('images/product-gift.jpg') }}"
                     alt="Gift bouquet dalam box dengan bunga dan pita satin"
                     loading="lazy"
                     decoding="async"
@@ -27,23 +27,19 @@
 
         <div class="about__content">
             <x-section-heading
-                eyebrow="Tentang Kami"
-                title="More Than Just"
-                accent="a Bouquet"
-                description="Ina Buket hadir untuk membantu kamu menyampaikan perasaan melalui rangkaian buket yang dibuat dengan penuh perhatian, kreativitas, dan cinta."
+                :eyebrow="$siteSettings['about_eyebrow'] ?? 'Tentang Kami'"
+                :title="$siteSettings['about_title'] ?? 'More Than Just'"
+                :accent="$siteSettings['about_title_accent'] ?? 'a Bouquet'"
+                :description="$siteSettings['about_description'] ?? ($brand['description'] ?? '')"
             />
 
             <div class="about__text" data-reveal>
-                <p>
-                    Setiap buket dirangkai dengan pendekatan personal. Warna, bunga, dan detail
-                    disesuaikan dengan cerita di balik hadiahnya. Bukan sekadar produk, tetapi
-                    cara untuk membuat seseorang merasa diperhatikan.
-                </p>
-                <p>
-                    Berbasis di Sesetan, Denpasar Selatan, Ina Buket melayani pemesanan buket
-                    custom untuk ulang tahun, wisuda, anniversary, atau sekadar kejutan kecil
-                    di hari biasa.
-                </p>
+                @if (! empty($siteSettings['about_body_1']))
+                    <p>{{ $siteSettings['about_body_1'] }}</p>
+                @endif
+                @if (! empty($siteSettings['about_body_2']))
+                    <p>{{ $siteSettings['about_body_2'] }}</p>
+                @endif
             </div>
 
             <ul class="about__list" data-reveal>

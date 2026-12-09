@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\SiteContentService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
@@ -11,24 +12,28 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(SiteContentService::class, fn () => new SiteContentService());
     }
 
-    public function boot(): void
+    public function boot(SiteContentService $content): void
     {
         $this->guardAgainstStaleViteHotFile();
 
         Paginator::defaultView('pagination.inabuket');
 
-        $whatsappNumber = preg_replace('/\D+/', '', (string) config('inabuket.whatsapp'));
-        $whatsappBase = 'https://wa.me/'.$whatsappNumber.'?text=';
+        View::composer('*', function ($view) use ($content): void {
+            $settings = $content->settings();
+            $brand = $content->brand();
 
-        View::share([
-            'brand' => config('inabuket.brand'),
-            'categories' => config('inabuket.categories'),
-            'defaultWhatsappUrl' => $whatsappBase.rawurlencode((string) config('inabuket.whatsapp_message')),
-            'mapsUrl' => config('inabuket.brand.maps_url'),
-        ]);
+            $view->with([
+                'siteSettings' => $settings,
+                'brand' => $brand,
+                'categories' => $content->categories(),
+                'defaultWhatsappUrl' => $content->defaultWhatsappUrl(),
+                'mapsUrl' => $brand['maps_url'],
+                'themeOverridesCss' => $content->themeOverridesCss(),
+            ]);
+        });
     }
 
     private function guardAgainstStaleViteHotFile(): void

@@ -18,15 +18,22 @@
 
     <div class="container hero__inner">
         <div class="hero__content">
-            <p class="eyebrow" data-reveal>Handcrafted flower atelier Bali</p>
+            @if (! empty($siteSettings['hero_eyebrow']))
+                <p class="eyebrow" data-reveal>{{ $siteSettings['hero_eyebrow'] }}</p>
+            @endif
 
             <h1 class="hero__title" data-reveal data-reveal-delay="1">
-                Beautiful <em>Bouquets</em>,<br>
-                Made with Love.
+                {{ $siteSettings['hero_title'] ?? 'Beautiful' }}
+                @if (! empty($siteSettings['hero_title_accent']))
+                    <em>{{ $siteSettings['hero_title_accent'] }}</em>,
+                @endif
+                @if (! empty($siteSettings['hero_title_line2']))
+                    <br>{{ $siteSettings['hero_title_line2'] }}
+                @endif
             </h1>
 
             <p class="hero__description" data-reveal data-reveal-delay="2">
-                Temukan buket spesial untuk setiap momen berharga bersama Ina Buket.
+                {{ $siteSettings['hero_description'] ?? 'Temukan buket spesial untuk setiap momen berharga bersama Ina Buket.' }}
             </p>
 
             <div class="hero__actions" data-reveal data-reveal-delay="3">
@@ -59,8 +66,8 @@
             <div class="hero__arch">
                 <div class="hero__image-wrap">
                     <img
-                        src="{{ asset('images/hero-bouquet.jpg') }}"
-                        alt="Buket bunga blush pink dengan wrapping elegan khas Ina Buket"
+                        src="{{ $heroImageUrl ?? asset('images/hero-bouquet.jpg') }}"
+                        alt="Buket bunga khas {{ $brand['name'] ?? 'Ina Buket' }}"
                         fetchpriority="high"
                         decoding="async"
                     >
@@ -87,23 +94,11 @@
                         <path d="M12 20c-5-3.2-7.5-6.2-7.5-9.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 3c0 3.2-2.5 6.2-7.5 9.4Z" stroke="currentColor" stroke-width="1.3"/>
                     </svg>
                 </span>
-                <p>Setiap buket dirangkai dengan perhatian pada detail.</p>
+                <p>{{ $siteSettings['hero_note'] ?? 'Setiap buket dirangkai dengan perhatian pada detail.' }}</p>
             </div>
 
             <span class="hero__sparkle hero__sparkle--one" aria-hidden="true"></span>
             <span class="hero__sparkle hero__sparkle--two" aria-hidden="true"></span>
-        </div>
-    </div>
-
-    <div class="hero__strip">
-        <div class="container hero__strip-inner">
-            @foreach ($categories as $slug => $label)
-                @continue($slug === 'all')
-                <span class="hero__strip-item">{{ $label }}</span>
-                @if (! $loop->last)
-                    <span class="hero__strip-dot" aria-hidden="true"></span>
-                @endif
-            @endforeach
         </div>
     </div>
 </section>

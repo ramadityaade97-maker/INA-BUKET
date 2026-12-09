@@ -4,34 +4,42 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\Order;
+use App\Services\SiteContentService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 
 class OrderController extends Controller
 {
+    public function __construct(
+        private readonly SiteContentService $content
+    ) {}
+
     public function create(Request $request): View
     {
         $request->session()->forget('order_success');
 
-        $products = $this->products();
+        $products = $this->content->products(true);
         $selectedProduct = $request->query('produk');
 
         if (! $products->contains('slug', $selectedProduct)) {
             $selectedProduct = $products->first()['slug'] ?? null;
         }
 
+        $settings = $this->content->settings();
+
         return view('order', [
             'products' => $products,
             'selectedProduct' => $selectedProduct,
-            'budgets' => config('inabuket.order_budgets'),
+            'budgets' => $settings['order_budgets'] ?? config('inabuket.order_budgets'),
+            'quickNotes' => $settings['order_quick_notes'] ?? SiteContentService::DEFAULT_QUICK_NOTES,
+            'whatsappNumber' => $this->content->whatsappNumber(),
         ]);
     }
 
     public function store(StoreOrderRequest $request): RedirectResponse
     {
-        $product = $this->products()->firstWhere('slug', $request->validated('product'));
+        $product = $this->content->products(true)->firstWhere('slug', $request->validated('product'));
 
         abort_if($product === null, 422, 'Produk tidak ditemukan.');
 
@@ -82,26 +90,10 @@ class OrderController extends Controller
         ]);
     }
 
-    /**
-     * Data produk yang dipakai form dan ringkasan.
-     *
-     * @return Collection<int, array<string, mixed>>
-     */
-    private function products(): Collection
-    {
-        return collect(config('inabuket.products'))->map(fn (array $product): array => [
-            ...$product,
-            'image_url' => asset('images/'.$product['image']),
-            'price_label' => $product['price']
-                ? 'Rp '.number_format((int) $product['price'], 0, ',', '.')
-                : 'Harga menyesuaikan',
-        ]);
-    }
-
     private function whatsappUrl(Order $order): string
     {
         $lines = [
-            'Halo Ina Buket, saya sudah mengisi form pemesanan.',
+            'Halo '.$this->content->get('brand_name', 'Ina Buket').', saya sudah mengisi form pemesanan.',
             '',
             'Kode pesanan: '.$order->order_code,
             'Nama: '.$order->customer_name,
@@ -123,8 +115,6 @@ class OrderController extends Controller
         $lines[] = '';
         $lines[] = 'Mohon konfirmasi ketersediaan, harga final, dan jadwal pengerjaannya. Terima kasih.';
 
-        $number = preg_replace('/\D+/', '', (string) config('inabuket.whatsapp'));
-
-        return 'https://wa.me/'.$number.'?text='.rawurlencode(implode("\n", $lines));
+        return 'https://wa.me/'.$this->content->whatsappNumber().'?text='.rawurlencode(implode("\n", $lines));
     }
 }

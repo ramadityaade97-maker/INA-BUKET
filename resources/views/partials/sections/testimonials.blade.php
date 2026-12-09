@@ -16,12 +16,14 @@
 
         <div class="testimonials__grid">
             @foreach ($testimonials as $index => $testimonial)
-                <figure class="testimonial-card {{ $index === 1 ? 'testimonial-card--featured' : '' }}" data-reveal data-reveal-delay="{{ $index + 1 }}">
+                <figure class="testimonial-card {{ ! empty($testimonial['featured']) ? 'testimonial-card--featured' : '' }}" data-reveal data-reveal-delay="{{ $index + 1 }}">
                     <div class="testimonial-card__top">
                         <svg class="testimonial-card__quote" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                             <path d="M20 14c-7 3-11 8-11 15v5h12V22h-7c0-3 2-5 6-6v-2Zm20 0c-7 3-11 8-11 15v5h12V22h-7c0-3 2-5 6-6v-2Z"/>
                         </svg>
-                        <span class="testimonial-card__tag">Placeholder</span>
+                        @if (! empty($testimonial['placeholder']))
+                            <span class="testimonial-card__tag">Placeholder</span>
+                        @endif
                     </div>
                     <blockquote>{{ $testimonial['quote'] }}</blockquote>
                     <figcaption>

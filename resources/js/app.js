@@ -422,15 +422,31 @@ if (orderForm) {
         price: orderForm.querySelector('[data-summary-price]'),
         quantity: orderForm.querySelector('[data-summary-quantity]'),
         date: orderForm.querySelector('[data-summary-date]'),
+        budget: orderForm.querySelector('[data-summary-budget]'),
         delivery: orderForm.querySelector('[data-summary-delivery]'),
     };
 
+    const spotlight = {
+        image: orderForm.querySelector('[data-spotlight-image]'),
+        name: orderForm.querySelector('[data-spotlight-name]'),
+        description: orderForm.querySelector('[data-spotlight-description]'),
+    };
+
     const productInputs = Array.from(orderForm.querySelectorAll('input[name="product"]'));
+    const bouquetCards = Array.from(orderForm.querySelectorAll('[data-bouquet-card]'));
     const quantityInput = orderForm.querySelector('input[name="quantity"]');
+    const qtyDecBtn = orderForm.querySelector('[data-qty-dec]');
+    const qtyIncBtn = orderForm.querySelector('[data-qty-inc]');
     const dateInput = orderForm.querySelector('input[name="event_date"]');
+    const budgetInput = orderForm.querySelector('[data-budget-input]');
+    const budgetChips = Array.from(orderForm.querySelectorAll('[data-budget-chip]'));
     const deliveryInputs = Array.from(orderForm.querySelectorAll('input[name="delivery_method"]'));
+    const modeCards = Array.from(orderForm.querySelectorAll('[data-mode-card]'));
     const addressField = orderForm.querySelector('[data-address-field]');
     const addressInput = addressField?.querySelector('textarea');
+    const notesInput = orderForm.querySelector('#design_notes');
+    const notesCounter = orderForm.querySelector('[data-notes-counter]');
+    const noteChips = Array.from(orderForm.querySelectorAll('[data-note-chip]'));
 
     const formatDate = (value) => {
         if (!value) {
@@ -453,6 +469,11 @@ if (orderForm) {
     const syncProduct = () => {
         const selected = productInputs.find((input) => input.checked);
 
+        bouquetCards.forEach((card) => {
+            const radio = card.querySelector('input[name="product"]');
+            card.classList.toggle('is-selected', Boolean(radio?.checked));
+        });
+
         if (!selected) {
             return;
         }
@@ -464,14 +485,44 @@ if (orderForm) {
             summary.image.src = selected.dataset.image ?? '';
             summary.image.alt = selected.dataset.name ?? '';
         }
+
+        if (spotlight.name) spotlight.name.textContent = selected.dataset.name ?? '';
+        if (spotlight.description) {
+            spotlight.description.textContent = selected.dataset.description ?? '';
+        }
+        if (spotlight.image) {
+            spotlight.image.src = selected.dataset.image ?? '';
+            spotlight.image.alt = selected.dataset.name ?? '';
+        }
+    };
+
+    const clampQuantity = (raw) => {
+        const min = Number.parseInt(quantityInput?.min ?? '1', 10) || 1;
+        const max = Number.parseInt(quantityInput?.max ?? '50', 10) || 50;
+        const parsed = Number.parseInt(String(raw), 10);
+
+        if (!Number.isFinite(parsed)) {
+            return min;
+        }
+
+        return Math.min(max, Math.max(min, parsed));
     };
 
     const syncQuantity = () => {
-        const value = Number.parseInt(quantityInput?.value ?? '1', 10);
-        const safe = Number.isFinite(value) && value > 0 ? value : 1;
+        const min = Number.parseInt(quantityInput?.min ?? '1', 10) || 1;
+        const max = Number.parseInt(quantityInput?.max ?? '50', 10) || 50;
+        const safe = clampQuantity(quantityInput?.value ?? min);
 
         if (summary.quantity) {
             summary.quantity.textContent = `${safe} buket`;
+        }
+
+        if (qtyDecBtn) {
+            qtyDecBtn.disabled = safe <= min;
+        }
+
+        if (qtyIncBtn) {
+            qtyIncBtn.disabled = safe >= max;
         }
     };
 
@@ -481,9 +532,32 @@ if (orderForm) {
         }
     };
 
+    const syncBudget = (value) => {
+        const nextValue = value ?? budgetInput?.value ?? 'Belum ditentukan';
+
+        if (budgetInput) {
+            budgetInput.value = nextValue;
+        }
+
+        budgetChips.forEach((chip) => {
+            const isActive = chip.dataset.budgetChip === nextValue;
+            chip.classList.toggle('is-active', isActive);
+            chip.setAttribute('aria-pressed', String(isActive));
+        });
+
+        if (summary.budget) {
+            summary.budget.textContent = nextValue || 'Belum ditentukan';
+        }
+    };
+
     const syncDelivery = () => {
         const selected = deliveryInputs.find((input) => input.checked);
         const isDelivery = selected?.value === 'delivery';
+
+        modeCards.forEach((card) => {
+            const radio = card.querySelector('input[name="delivery_method"]');
+            card.classList.toggle('is-selected', Boolean(radio?.checked));
+        });
 
         if (summary.delivery) {
             summary.delivery.textContent = selected?.dataset.deliveryLabel ?? 'Ambil sendiri';
@@ -499,11 +573,78 @@ if (orderForm) {
         }
     };
 
+    const syncNotes = () => {
+        if (!notesInput) {
+            return;
+        }
+
+        const value = notesInput.value;
+        const length = value.length;
+        const max = Number.parseInt(notesInput.getAttribute('maxlength') ?? '2000', 10) || 2000;
+
+        if (notesCounter) {
+            notesCounter.textContent = `${length} / ${max}`;
+            notesCounter.classList.toggle('is-ready', length >= 10);
+        }
+
+        const normalized = value.toLowerCase();
+        noteChips.forEach((chip) => {
+            const snippet = (chip.dataset.noteChip ?? '').toLowerCase();
+            chip.classList.toggle('is-used', Boolean(snippet && normalized.includes(snippet)));
+        });
+    };
+
     productInputs.forEach((input) => on(input, 'change', syncProduct));
     on(quantityInput, 'input', syncQuantity);
-    on(quantityInput, 'change', syncQuantity);
+    on(quantityInput, 'change', () => {
+        if (quantityInput) {
+            quantityInput.value = String(clampQuantity(quantityInput.value));
+        }
+        syncQuantity();
+    });
+
+    on(qtyDecBtn, 'click', () => {
+        if (!quantityInput) return;
+        quantityInput.value = String(clampQuantity((Number.parseInt(quantityInput.value, 10) || 1) - 1));
+        syncQuantity();
+    });
+
+    on(qtyIncBtn, 'click', () => {
+        if (!quantityInput) return;
+        quantityInput.value = String(clampQuantity((Number.parseInt(quantityInput.value, 10) || 1) + 1));
+        syncQuantity();
+    });
+
     on(dateInput, 'change', syncDate);
+
+    budgetChips.forEach((chip) => {
+        on(chip, 'click', () => {
+            syncBudget(chip.dataset.budgetChip ?? 'Belum ditentukan');
+        });
+    });
+
     deliveryInputs.forEach((input) => on(input, 'change', syncDelivery));
+
+    on(notesInput, 'input', syncNotes);
+
+    noteChips.forEach((chip) => {
+        on(chip, 'click', () => {
+            if (!notesInput) return;
+            const snippet = chip.dataset.noteChip ?? '';
+            if (!snippet) return;
+
+            const current = notesInput.value.trim();
+            if (current.toLowerCase().includes(snippet.toLowerCase())) {
+                notesInput.focus();
+                return;
+            }
+
+            const separator = current === '' ? '' : current.endsWith(',') || current.endsWith('.') ? ' ' : ', ';
+            notesInput.value = `${current}${separator}${snippet}`;
+            syncNotes();
+            notesInput.focus();
+        });
+    });
 
     const isStaticOrder = orderForm.hasAttribute('data-static-order');
 
@@ -529,7 +670,9 @@ if (orderForm) {
     syncProduct();
     syncQuantity();
     syncDate();
+    syncBudget();
     syncDelivery();
+    syncNotes();
 
     const generateStaticCode = () => {
         const now = new Date();
@@ -661,7 +804,9 @@ if (orderForm) {
         syncProduct();
         syncQuantity();
         syncDate();
+        syncBudget(budgetChips[0]?.dataset.budgetChip ?? 'Belum ditentukan');
         syncDelivery();
+        syncNotes();
 
         if (successBox) successBox.hidden = true;
         if (headBox) headBox.hidden = false;
@@ -693,6 +838,46 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
         if (message && !window.confirm(message)) {
             event.preventDefault();
+        }
+    });
+});
+
+
+/* -------------------------------------------------------------------------
+ * Back Office: sidebar mobile drawer & live color picker sync
+ * ---------------------------------------------------------------------- */
+
+const boSidebar = document.querySelector('[data-bo-sidebar]');
+const boBackdrop = document.querySelector('[data-bo-backdrop]');
+const boOpenBtn = document.querySelector('[data-bo-open]');
+const boCloseBtn = document.querySelector('[data-bo-close]');
+
+const setBoSidebar = (open) => {
+    if (!boSidebar) return;
+    boSidebar.classList.toggle('is-open', open);
+    if (boBackdrop) {
+        boBackdrop.hidden = !open;
+    }
+    document.body.classList.toggle('is-locked', open);
+};
+
+on(boOpenBtn, 'click', () => setBoSidebar(true));
+on(boCloseBtn, 'click', () => setBoSidebar(false));
+on(boBackdrop, 'click', () => setBoSidebar(false));
+
+document.querySelectorAll('[data-color-picker]').forEach((picker) => {
+    const key = picker.dataset.colorPicker;
+    const textInput = document.querySelector(`[data-color-text="${key}"]`);
+
+    on(picker, 'input', () => {
+        if (textInput) {
+            textInput.value = picker.value;
+        }
+    });
+
+    on(textInput, 'input', () => {
+        if (/^#[0-9a-fA-F]{6}$/.test(textInput.value)) {
+            picker.value = textInput.value;
         }
     });
 });

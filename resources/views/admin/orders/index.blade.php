@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Pesanan Masuk | Admin INA BUKET')
+@section('page_title', 'Pesanan Masuk')
 
 @section('content')
     <header class="admin-page-head">

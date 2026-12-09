@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', $order->order_code.' | Admin INA BUKET')
+@section('page_title', 'Detail Pesanan '.$order->order_code)
 
 @section('content')
     <a class="admin-back" href="{{ route('admin.orders.index') }}">

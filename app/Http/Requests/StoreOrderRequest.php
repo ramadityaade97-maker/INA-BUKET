@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Order;
+use App\Services\SiteContentService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -30,7 +31,7 @@ class StoreOrderRequest extends FormRequest
 
     public function rules(): array
     {
-        $productSlugs = array_column(config('inabuket.products'), 'slug');
+        $productSlugs = app(SiteContentService::class)->products(true)->pluck('slug')->all();
 
         return [
             'customer_name' => ['required', 'string', 'min:2', 'max:100'],

@@ -149,6 +149,7 @@ if (! is_file($publicDir.'/build/manifest.json')) {
 
 $copyDir($publicDir.DIRECTORY_SEPARATOR.'build', $outDir.DIRECTORY_SEPARATOR.'build');
 $copyDir($publicDir.DIRECTORY_SEPARATOR.'images', $outDir.DIRECTORY_SEPARATOR.'images');
+$copyDir($publicDir.DIRECTORY_SEPARATOR.'uploads', $outDir.DIRECTORY_SEPARATOR.'uploads');
 
 foreach (['favicon.svg', 'favicon.ico', 'robots.txt'] as $staticFile) {
     $srcFile = $publicDir.DIRECTORY_SEPARATOR.$staticFile;

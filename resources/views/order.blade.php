@@ -5,27 +5,66 @@
 @section('robots', 'noindex, follow')
 
 @section('content')
+    @php
+        $activeProductSlug = old('product', $selectedProduct);
+        $activeProduct = $products->firstWhere('slug', $activeProductSlug) ?? $products->first();
+        $selectedBudget = old('budget', $budgets[0] ?? 'Belum ditentukan');
+        $quickNotes = $quickNotes ?? \App\Services\SiteContentService::DEFAULT_QUICK_NOTES;
+    @endphp
+
     <section class="order-page" id="pesan">
-        <div class="container">
+        <div class="order-page__backdrop" aria-hidden="true">
+            <span class="order-page__orb order-page__orb--one"></span>
+            <span class="order-page__orb order-page__orb--two"></span>
+        </div>
+
+        <div class="container order-page__container">
             <nav class="breadcrumb" aria-label="Breadcrumb">
                 <a href="{{ route('home') }}">Beranda</a>
                 <span aria-hidden="true">/</span>
                 <span aria-current="page">Form Pemesanan</span>
             </nav>
 
-            <header class="order-page__head" data-reveal data-order-head>
-                <p class="eyebrow">Form Pemesanan</p>
-                <h1>Ceritakan <em>Buket Impianmu</em></h1>
-                <p>
-                    Isi detail di bawah ini, lalu lanjutkan ke WhatsApp agar admin dapat mengonfirmasi
-                    ketersediaan, harga final, dan jadwal pengerjaannya.
-                </p>
+            <header class="order-head" data-order-head>
+                <div class="order-head__title">
+                    <p class="eyebrow">{{ $siteSettings['order_eyebrow'] ?? 'Form Pemesanan' }}</p>
+                    <h1>
+                        {{ $siteSettings['order_heading'] ?? 'Ceritakan' }}
+                        @if (! empty($siteSettings['order_heading_accent']))
+                            <em>{{ $siteSettings['order_heading_accent'] }}</em>
+                        @endif
+                    </h1>
+                    <p class="order-head__lead">
+                        {{ $siteSettings['order_lead'] ?? 'Pilih rangkaian favoritmu, ceritakan nuansa warna dan detail yang diinginkan, lalu lanjutkan ke WhatsApp agar admin dapat mengonfirmasi ketersediaan, harga final, dan jadwal pengerjaannya.' }}
+                    </p>
+                </div>
 
-                <ol class="order-page__steps">
-                    <li><span>01</span>Isi detail pesanan</li>
-                    <li><span>02</span>Pesanan tersimpan</li>
-                    <li><span>03</span>Konfirmasi via WhatsApp</li>
-                </ol>
+                <div class="order-head__panel">
+                    <p class="order-head__panel-label">Alur Pemesanan Singkat</p>
+                    <ol class="order-head__steps">
+                        <li class="is-current">
+                            <span class="order-head__step-num">01</span>
+                            <div>
+                                <strong>Pilih &amp; isi detail</strong>
+                                <small>Tentukan buket, warna, dan tanggal.</small>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="order-head__step-num">02</span>
+                            <div>
+                                <strong>Pesanan tercatat</strong>
+                                <small>Ringkasan otomatis tersimpan rapi.</small>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="order-head__step-num">03</span>
+                            <div>
+                                <strong>Konfirmasi WhatsApp</strong>
+                                <small>Diskusi harga final bersama admin.</small>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
             </header>
 
             <form
@@ -35,7 +74,7 @@
                 data-order-form
                 @if (config('inabuket.static_export'))
                     data-static-order="true"
-                    data-whatsapp-number="{{ preg_replace('/\D+/', '', (string) config('inabuket.whatsapp')) }}"
+                    data-whatsapp-number="{{ $whatsappNumber ?? preg_replace('/\D+/', '', (string) config('inabuket.whatsapp')) }}"
                 @endif
             >
                 @unless (config('inabuket.static_export'))
@@ -49,334 +88,491 @@
 
                 <div class="order-form__layout">
                     <div class="order-form__main">
-                        <fieldset class="form-block">
+                        {{-- 01: Data Pemesan --}}
+                        <fieldset class="sheet">
                             <legend class="visually-hidden">Data Pemesan</legend>
-                            <div class="form-block__head" aria-hidden="true">
-                                <span class="form-block__number">01</span>
-                                <h2 class="form-block__title">Data Pemesan</h2>
+                            <div class="sheet__head" aria-hidden="true">
+                                <span class="sheet__index">01</span>
+                                <div class="sheet__heading">
+                                    <h2 class="sheet__title">Data Pemesan</h2>
+                                    <p class="sheet__note">Nama dan nomor aktif agar admin mudah menghubungi kamu.</p>
+                                </div>
                             </div>
 
-                            <div class="form-grid">
-                                <div class="form-field">
-                                    <label for="customer_name">Nama lengkap <span aria-hidden="true">*</span></label>
-                                    <input
-                                        type="text"
-                                        id="customer_name"
-                                        name="customer_name"
-                                        value="{{ old('customer_name') }}"
-                                        autocomplete="name"
-                                        placeholder="Contoh: Ayu Lestari"
-                                        required
-                                        @error('customer_name') aria-invalid="true" aria-describedby="customer_name_error" @enderror
-                                    >
-                                    @error('customer_name')
-                                        <p class="form-error" id="customer_name_error">{{ $message }}</p>
-                                    @enderror
+                            <div class="sheet__body">
+                                <div class="sheet-grid">
+                                    <div class="form-field">
+                                        <label for="customer_name">Nama lengkap <span aria-hidden="true">*</span></label>
+                                        <input
+                                            type="text"
+                                            id="customer_name"
+                                            name="customer_name"
+                                            value="{{ old('customer_name') }}"
+                                            autocomplete="name"
+                                            placeholder="Contoh: Ayu Lestari"
+                                            required
+                                            @error('customer_name') aria-invalid="true" aria-describedby="customer_name_error" @enderror
+                                        >
+                                        @error('customer_name')
+                                            <p class="form-error" id="customer_name_error">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="whatsapp">Nomor WhatsApp <span aria-hidden="true">*</span></label>
+                                        <input
+                                            type="tel"
+                                            id="whatsapp"
+                                            name="whatsapp"
+                                            value="{{ old('whatsapp') }}"
+                                            inputmode="tel"
+                                            autocomplete="tel"
+                                            placeholder="0812 3456 7890"
+                                            required
+                                            @error('whatsapp') aria-invalid="true" aria-describedby="whatsapp_error" @enderror
+                                        >
+                                        @error('whatsapp')
+                                            <p class="form-error" id="whatsapp_error">{{ $message }}</p>
+                                        @else
+                                            <p class="form-hint">Gunakan nomor yang aktif di WhatsApp.</p>
+                                        @enderror
+                                    </div>
+
+                                    <div class="form-field form-field--full">
+                                        <label for="email">Email <span class="form-optional">(opsional)</span></label>
+                                        <input
+                                            type="email"
+                                            id="email"
+                                            name="email"
+                                            value="{{ old('email') }}"
+                                            autocomplete="email"
+                                            placeholder="nama@email.com"
+                                            @error('email') aria-invalid="true" aria-describedby="email_error" @enderror
+                                        >
+                                        @error('email')
+                                            <p class="form-error" id="email_error">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        {{-- 02: Pilih Buket --}}
+                        <fieldset class="sheet sheet--bouquet">
+                            <legend class="visually-hidden">Pilih Buket</legend>
+                            <div class="sheet__head" aria-hidden="true">
+                                <span class="sheet__index">02</span>
+                                <div class="sheet__heading">
+                                    <div class="sheet__title-row">
+                                        <h2 class="sheet__title">Pilih Buket</h2>
+                                        <span class="sheet__badge">{{ $products->count() }} Koleksi</span>
+                                    </div>
+                                    <p class="sheet__note">Pilih gaya rangkaian yang paling cocok — warna, bunga, dan pita selalu bisa disesuaikan.</p>
+                                </div>
+                            </div>
+
+                            <div class="sheet__body">
+                                <div class="bouquet-grid" role="radiogroup" aria-label="Pilih jenis buket">
+                                    @foreach ($products as $product)
+                                        @php
+                                            $isSelected = $activeProductSlug === $product['slug'];
+                                        @endphp
+                                        <label class="bouquet-card {{ $isSelected ? 'is-selected' : '' }}" data-bouquet-card>
+                                            <input
+                                                type="radio"
+                                                name="product"
+                                                value="{{ $product['slug'] }}"
+                                                data-name="{{ $product['name'] }}"
+                                                data-price="{{ $product['price_label'] }}"
+                                                data-image="{{ $product['image_url'] }}"
+                                                data-description="{{ $product['long_description'] ?? $product['description'] }}"
+                                                data-short-description="{{ $product['description'] }}"
+                                                data-category="{{ $product['category_label'] ?? $product['name'] }}"
+                                                @checked($isSelected)
+                                                required
+                                            >
+
+                                            <span class="bouquet-card__media">
+                                                <img
+                                                    src="{{ $product['image_url'] }}"
+                                                    alt="{{ $product['alt'] }}"
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                >
+                                                <span class="bouquet-card__shine" aria-hidden="true"></span>
+                                                <span class="bouquet-card__selected-pill" aria-hidden="true">Terpilih</span>
+                                                <span class="bouquet-card__check" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                                                        <path d="m5 12 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                                                    </svg>
+                                                </span>
+                                            </span>
+
+                                            <span class="bouquet-card__body">
+                                                <strong class="bouquet-card__name">{{ $product['name'] }}</strong>
+                                                <span class="bouquet-card__desc">{{ $product['description'] }}</span>
+                                                <span class="bouquet-card__foot">
+                                                    <small class="bouquet-card__price">{{ $product['price_label'] }}</small>
+                                                    <span class="bouquet-card__cta" aria-hidden="true">
+                                                        <span class="bouquet-card__cta-idle">Pilih</span>
+                                                        <span class="bouquet-card__cta-active">Dipilih</span>
+                                                    </span>
+                                                </span>
+                                            </span>
+                                        </label>
+                                    @endforeach
                                 </div>
 
-                                <div class="form-field">
-                                    <label for="whatsapp">Nomor WhatsApp <span aria-hidden="true">*</span></label>
-                                    <input
-                                        type="tel"
-                                        id="whatsapp"
-                                        name="whatsapp"
-                                        value="{{ old('whatsapp') }}"
-                                        inputmode="tel"
-                                        autocomplete="tel"
-                                        placeholder="0812 3456 7890"
-                                        required
-                                        @error('whatsapp') aria-invalid="true" aria-describedby="whatsapp_error" @enderror
-                                    >
-                                    @error('whatsapp')
-                                        <p class="form-error" id="whatsapp_error">{{ $message }}</p>
-                                    @else
-                                        <p class="form-hint">Gunakan nomor yang aktif di WhatsApp.</p>
+                                @error('product')
+                                    <p class="form-error">{{ $message }}</p>
+                                @enderror
+
+                                {{-- Live spotlight detail untuk buket terpilih --}}
+                                @if ($activeProduct)
+                                    <div class="bouquet-spotlight" data-bouquet-spotlight aria-live="polite">
+                                        <div class="bouquet-spotlight__thumb">
+                                            <img
+                                                src="{{ $activeProduct['image_url'] }}"
+                                                alt="{{ $activeProduct['alt'] }}"
+                                                data-spotlight-image
+                                            >
+                                        </div>
+                                        <div class="bouquet-spotlight__content">
+                                            <div class="bouquet-spotlight__meta">
+                                                <span class="bouquet-spotlight__kicker">Pilihanmu Saat Ini</span>
+                                                <span class="bouquet-spotlight__custom">Bisa custom warna &amp; pita</span>
+                                            </div>
+                                            <h3 class="bouquet-spotlight__title" data-spotlight-name>{{ $activeProduct['name'] }}</h3>
+                                            <p class="bouquet-spotlight__desc" data-spotlight-description>
+                                                {{ $activeProduct['long_description'] ?? $activeProduct['description'] }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                {{-- Pengaturan jumlah, tanggal, dan anggaran --}}
+                                <div class="bouquet-options">
+                                    <div class="sheet-grid">
+                                        <div class="form-field">
+                                            <label for="quantity">Jumlah buket <span aria-hidden="true">*</span></label>
+                                            <div class="qty-stepper" data-qty-stepper>
+                                                <button
+                                                    type="button"
+                                                    class="qty-stepper__btn"
+                                                    data-qty-dec
+                                                    aria-label="Kurangi jumlah buket"
+                                                >
+                                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                                                        <path d="M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                                    </svg>
+                                                </button>
+                                                <input
+                                                    type="number"
+                                                    id="quantity"
+                                                    name="quantity"
+                                                    value="{{ old('quantity', 1) }}"
+                                                    min="1"
+                                                    max="50"
+                                                    inputmode="numeric"
+                                                    required
+                                                    @error('quantity') aria-invalid="true" aria-describedby="quantity_error" @enderror
+                                                >
+                                                <button
+                                                    type="button"
+                                                    class="qty-stepper__btn"
+                                                    data-qty-inc
+                                                    aria-label="Tambah jumlah buket"
+                                                >
+                                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                                                        <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                            @error('quantity')
+                                                <p class="form-error" id="quantity_error">{{ $message }}</p>
+                                            @else
+                                                <p class="form-hint">Maksimal 50 buket per formulir.</p>
+                                            @enderror
+                                        </div>
+
+                                        <div class="form-field">
+                                            <label for="event_date">Tanggal acara <span class="form-optional">(opsional)</span></label>
+                                            <input
+                                                type="date"
+                                                id="event_date"
+                                                name="event_date"
+                                                value="{{ old('event_date') }}"
+                                                min="{{ now()->toDateString() }}"
+                                                @error('event_date') aria-invalid="true" aria-describedby="event_date_error" @enderror
+                                            >
+                                            @error('event_date')
+                                                <p class="form-error" id="event_date_error">{{ $message }}</p>
+                                            @else
+                                                <p class="form-hint">Disarankan pesan H-2 untuk request khusus.</p>
+                                            @enderror
+                                        </div>
+                                    </div>
+
+                                    <div class="form-field form-field--full budget-field">
+                                        <label for="budget">Perkiraan anggaran <span class="form-optional">(opsional)</span></label>
+                                        <input
+                                            type="hidden"
+                                            id="budget"
+                                            name="budget"
+                                            value="{{ $selectedBudget }}"
+                                            data-budget-input
+                                        >
+                                        <div class="budget-chips" role="group" aria-label="Pilih perkiraan anggaran">
+                                            @foreach ($budgets as $budget)
+                                                @php
+                                                    $isBudgetActive = $selectedBudget === $budget;
+                                                @endphp
+                                                <button
+                                                    type="button"
+                                                    class="budget-chip {{ $isBudgetActive ? 'is-active' : '' }}"
+                                                    data-budget-chip="{{ $budget }}"
+                                                    aria-pressed="{{ $isBudgetActive ? 'true' : 'false' }}"
+                                                >
+                                                    {{ $budget }}
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                        @error('budget')
+                                            <p class="form-error" id="budget_error">{{ $message }}</p>
+                                        @else
+                                            <p class="form-hint">Membantu admin menyesuaikan ukuran dan komposisi bunga sesuai budgetmu.</p>
+                                        @enderror
+                                    </div>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        {{-- 03: Pengambilan & Detail Desain --}}
+                        <fieldset class="sheet">
+                            <legend class="visually-hidden">Pengambilan &amp; Detail Desain</legend>
+                            <div class="sheet__head" aria-hidden="true">
+                                <span class="sheet__index">03</span>
+                                <div class="sheet__heading">
+                                    <h2 class="sheet__title">Pengambilan &amp; Detail Desain</h2>
+                                    <p class="sheet__note">Semakin jelas idemu, semakin dekat hasilnya dengan bayanganmu.</p>
+                                </div>
+                            </div>
+
+                            <div class="sheet__body">
+                                <div class="modes" role="radiogroup" aria-label="Metode pengambilan">
+                                    <label class="mode {{ old('delivery_method', 'pickup') === 'pickup' ? 'is-selected' : '' }}" data-mode-card>
+                                        <input
+                                            type="radio"
+                                            name="delivery_method"
+                                            value="pickup"
+                                            data-delivery-label="Ambil sendiri"
+                                            @checked(old('delivery_method', 'pickup') === 'pickup')
+                                            required
+                                        >
+                                        <span class="mode__icon" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                                                <path d="M6 8h12l-1 11H7L6 8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                                                <path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                                            </svg>
+                                        </span>
+                                        <span class="mode__body">
+                                            <span class="mode__top">
+                                                <strong>Ambil sendiri</strong>
+                                                <span class="mode__tag">Tanpa biaya</span>
+                                            </span>
+                                            <small>Lokasi atelier di Sesetan dikonfirmasi via WhatsApp.</small>
+                                        </span>
+                                        <span class="mode__mark" aria-hidden="true"></span>
+                                    </label>
+
+                                    <label class="mode {{ old('delivery_method') === 'delivery' ? 'is-selected' : '' }}" data-mode-card>
+                                        <input
+                                            type="radio"
+                                            name="delivery_method"
+                                            value="delivery"
+                                            data-delivery-label="Dikirim"
+                                            @checked(old('delivery_method') === 'delivery')
+                                            required
+                                        >
+                                        <span class="mode__icon" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                                                <path d="M3 7h11v9H3V7Zm11 3h4l3 3v3h-7v-6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                                                <circle cx="7.5" cy="17.5" r="1.5" stroke="currentColor" stroke-width="1.6"/>
+                                                <circle cx="17.5" cy="17.5" r="1.5" stroke="currentColor" stroke-width="1.6"/>
+                                            </svg>
+                                        </span>
+                                        <span class="mode__body">
+                                            <span class="mode__top">
+                                                <strong>Dikirim</strong>
+                                                <span class="mode__tag">Sesuai jarak</span>
+                                            </span>
+                                            <small>Area dan ongkir pengiriman dikonfirmasi admin.</small>
+                                        </span>
+                                        <span class="mode__mark" aria-hidden="true"></span>
+                                    </label>
+                                </div>
+                                @error('delivery_method')
+                                    <p class="form-error">{{ $message }}</p>
+                                @enderror
+
+                                <div class="form-field form-field--full mode-address" data-address-field @if (old('delivery_method') !== 'delivery') hidden @endif>
+                                    <label for="address">Alamat pengiriman <span aria-hidden="true">*</span></label>
+                                    <textarea
+                                        id="address"
+                                        name="address"
+                                        rows="3"
+                                        placeholder="Nama jalan, nomor rumah, kelurahan, patokan..."
+                                        @error('address') aria-invalid="true" aria-describedby="address_error" @enderror
+                                    >{{ old('address') }}</textarea>
+                                    @error('address')
+                                        <p class="form-error" id="address_error">{{ $message }}</p>
                                     @enderror
                                 </div>
 
                                 <div class="form-field form-field--full">
-                                    <label for="email">Email <span class="form-optional">(opsional)</span></label>
-                                    <input
-                                        type="email"
-                                        id="email"
-                                        name="email"
-                                        value="{{ old('email') }}"
-                                        autocomplete="email"
-                                        placeholder="nama@email.com"
-                                        @error('email') aria-invalid="true" aria-describedby="email_error" @enderror
-                                    >
-                                    @error('email')
-                                        <p class="form-error" id="email_error">{{ $message }}</p>
-                                    @enderror
-                                </div>
-                            </div>
-                        </fieldset>
+                                    <div class="field-label-row">
+                                        <label for="design_notes">Detail desain yang diinginkan <span aria-hidden="true">*</span></label>
+                                        <span class="field-counter" data-notes-counter>0 / 2000</span>
+                                    </div>
 
-                        <fieldset class="form-block">
-                            <legend class="visually-hidden">Pilih Buket</legend>
-                            <div class="form-block__head" aria-hidden="true">
-                                <span class="form-block__number">02</span>
-                                <h2 class="form-block__title">Pilih Buket</h2>
-                            </div>
-
-                            <div class="product-picker" role="radiogroup" aria-label="Pilih jenis buket">
-                                @foreach ($products as $product)
-                                    <label class="product-option">
-                                        <input
-                                            type="radio"
-                                            name="product"
-                                            value="{{ $product['slug'] }}"
-                                            data-name="{{ $product['name'] }}"
-                                            data-price="{{ $product['price_label'] }}"
-                                            data-image="{{ $product['image_url'] }}"
-                                            @checked(old('product', $selectedProduct) === $product['slug'])
-                                            required
-                                        >
-                                        <span class="product-option__media">
-                                            <img src="{{ $product['image_url'] }}" alt="{{ $product['alt'] }}" loading="lazy" decoding="async">
-                                        </span>
-                                        <span class="product-option__body">
-                                            <strong>{{ $product['name'] }}</strong>
-                                            <small>{{ $product['price_label'] }}</small>
-                                        </span>
-                                        <span class="product-option__check" aria-hidden="true">
-                                            <svg viewBox="0 0 24 24" fill="none" focusable="false">
-                                                <path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                            </svg>
-                                        </span>
-                                    </label>
-                                @endforeach
-                            </div>
-
-                            @error('product')
-                                <p class="form-error">{{ $message }}</p>
-                            @enderror
-
-                            <div class="form-grid form-grid--three">
-                                <div class="form-field">
-                                    <label for="quantity">Jumlah buket <span aria-hidden="true">*</span></label>
-                                    <input
-                                        type="number"
-                                        id="quantity"
-                                        name="quantity"
-                                        value="{{ old('quantity', 1) }}"
-                                        min="1"
-                                        max="50"
-                                        inputmode="numeric"
-                                        required
-                                        @error('quantity') aria-invalid="true" aria-describedby="quantity_error" @enderror
-                                    >
-                                    @error('quantity')
-                                        <p class="form-error" id="quantity_error">{{ $message }}</p>
-                                    @enderror
-                                </div>
-
-                                <div class="form-field">
-                                    <label for="event_date">Tanggal acara <span class="form-optional">(opsional)</span></label>
-                                    <input
-                                        type="date"
-                                        id="event_date"
-                                        name="event_date"
-                                        value="{{ old('event_date') }}"
-                                        min="{{ now()->toDateString() }}"
-                                        @error('event_date') aria-invalid="true" aria-describedby="event_date_error" @enderror
-                                    >
-                                    @error('event_date')
-                                        <p class="form-error" id="event_date_error">{{ $message }}</p>
-                                    @enderror
-                                </div>
-
-                                <div class="form-field">
-                                    <label for="budget">Anggaran <span class="form-optional">(opsional)</span></label>
-                                    <select
-                                        id="budget"
-                                        name="budget"
-                                        @error('budget') aria-invalid="true" aria-describedby="budget_error" @enderror
-                                    >
-                                        @foreach ($budgets as $budget)
-                                            <option value="{{ $budget }}" @selected(old('budget') === $budget)>{{ $budget }}</option>
+                                    <div class="note-chips" aria-label="Inspirasi cepat detail desain">
+                                        <span class="note-chips__label">Tambahkan cepat:</span>
+                                        @foreach ($quickNotes as $note)
+                                            <button type="button" class="note-chip" data-note-chip="{{ $note }}">
+                                                + {{ $note }}
+                                            </button>
                                         @endforeach
-                                    </select>
-                                    @error('budget')
-                                        <p class="form-error" id="budget_error">{{ $message }}</p>
+                                    </div>
+
+                                    <textarea
+                                        id="design_notes"
+                                        name="design_notes"
+                                        rows="4"
+                                        maxlength="2000"
+                                        placeholder="Contoh: nuansa dusty pink dan putih, bunga mawar, pita satin, kartu ucapan 'Happy Anniversary'."
+                                        required
+                                        @error('design_notes') aria-invalid="true" aria-describedby="design_notes_error" @enderror
+                                    >{{ old('design_notes') }}</textarea>
+                                    @error('design_notes')
+                                        <p class="form-error" id="design_notes_error">{{ $message }}</p>
+                                    @else
+                                        <p class="form-hint">Ceritakan warna, jenis bunga/isi, tulisan kartu ucapan, atau referensi yang kamu suka (min. 10 karakter).</p>
                                     @enderror
                                 </div>
                             </div>
                         </fieldset>
 
-                        <fieldset class="form-block">
-                            <legend class="visually-hidden">Pengambilan &amp; Detail Desain</legend>
-                            <div class="form-block__head" aria-hidden="true">
-                                <span class="form-block__number">03</span>
-                                <h2 class="form-block__title">Pengambilan &amp; Detail Desain</h2>
-                            </div>
-
-                            <div class="choice-group" role="radiogroup" aria-label="Metode pengambilan">
-                                <label class="choice-card">
-                                    <input
-                                        type="radio"
-                                        name="delivery_method"
-                                        value="pickup"
-                                        data-delivery-label="Ambil sendiri"
-                                        @checked(old('delivery_method', 'pickup') === 'pickup')
-                                        required
-                                    >
-                                    <span class="choice-card__icon" aria-hidden="true">
-                                        <svg viewBox="0 0 24 24" fill="none" focusable="false">
-                                            <path d="M4 9h16l-1.5 10.5h-13L4 9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-                                            <path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                                        </svg>
-                                    </span>
-                                    <span class="choice-card__body">
-                                        <strong>Ambil sendiri</strong>
-                                        <small>Lokasi dikonfirmasi admin via WhatsApp.</small>
+                        <div class="order-submit-card">
+                            <div class="consent">
+                                <label class="consent__label">
+                                    <input type="checkbox" name="terms" value="1" @checked(old('terms')) required>
+                                    <span>
+                                        Saya sudah memeriksa data di atas dan setuju pesanan ini diteruskan ke
+                                        admin Ina Buket melalui WhatsApp.
                                     </span>
                                 </label>
-
-                                <label class="choice-card">
-                                    <input
-                                        type="radio"
-                                        name="delivery_method"
-                                        value="delivery"
-                                        data-delivery-label="Dikirim"
-                                        @checked(old('delivery_method') === 'delivery')
-                                        required
-                                    >
-                                    <span class="choice-card__icon" aria-hidden="true">
-                                        <svg viewBox="0 0 24 24" fill="none" focusable="false">
-                                            <path d="M3 7h10v9H3zM13 10h4l3 3v3h-7z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-                                            <circle cx="7" cy="18" r="1.6" stroke="currentColor" stroke-width="1.4"/>
-                                            <circle cx="17" cy="18" r="1.6" stroke="currentColor" stroke-width="1.4"/>
-                                        </svg>
-                                    </span>
-                                    <span class="choice-card__body">
-                                        <strong>Dikirim</strong>
-                                        <small>Area dan biaya pengiriman dikonfirmasi admin.</small>
-                                    </span>
-                                </label>
-                            </div>
-                            @error('delivery_method')
-                                <p class="form-error">{{ $message }}</p>
-                            @enderror
-
-                            <div class="form-field form-field--full" data-address-field @if (old('delivery_method') !== 'delivery') hidden @endif>
-                                <label for="address">Alamat pengiriman <span aria-hidden="true">*</span></label>
-                                <textarea
-                                    id="address"
-                                    name="address"
-                                    rows="3"
-                                    placeholder="Nama jalan, nomor rumah, kelurahan, patokan..."
-                                    @error('address') aria-invalid="true" aria-describedby="address_error" @enderror
-                                >{{ old('address') }}</textarea>
-                                @error('address')
-                                    <p class="form-error" id="address_error">{{ $message }}</p>
+                                @error('terms')
+                                    <p class="form-error">{{ $message }}</p>
                                 @enderror
                             </div>
 
-                            <div class="form-field form-field--full">
-                                <label for="design_notes">Detail desain yang diinginkan <span aria-hidden="true">*</span></label>
-                                <textarea
-                                    id="design_notes"
-                                    name="design_notes"
-                                    rows="5"
-                                    maxlength="2000"
-                                    placeholder="Contoh: nuansa dusty pink dan putih, bunga mawar, pita satin, kartu ucapan 'Happy Anniversary'."
-                                    required
-                                    @error('design_notes') aria-invalid="true" aria-describedby="design_notes_error" @enderror
-                                >{{ old('design_notes') }}</textarea>
-                                @error('design_notes')
-                                    <p class="form-error" id="design_notes_error">{{ $message }}</p>
-                                @else
-                                    <p class="form-hint">Semakin detail, semakin mudah admin mewujudkan idemu.</p>
-                                @enderror
+                            <div class="order-form__action">
+                                <button type="submit" class="btn btn--primary order-form__submit" data-order-submit>
+                                    <span data-submit-label>Simpan &amp; Lanjut ke WhatsApp</span>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                        <path d="M5 12h14M13 6l6 6-6 6"/>
+                                    </svg>
+                                </button>
+                                <p class="order-form__privacy">
+                                    Data hanya digunakan untuk memproses pesananmu. Harga dan jadwal belum final
+                                    sampai dikonfirmasi admin.
+                                </p>
                             </div>
-                        </fieldset>
-
-                        <div class="form-consent">
-                            <label class="checkbox">
-                                <input type="checkbox" name="terms" value="1" @checked(old('terms')) required>
-                                <span>
-                                    Saya sudah memeriksa data di atas dan setuju pesanan ini diteruskan ke
-                                    admin Ina Buket melalui WhatsApp.
-                                </span>
-                            </label>
-                            @error('terms')
-                                <p class="form-error">{{ $message }}</p>
-                            @enderror
                         </div>
-
-                        <button type="submit" class="btn btn--primary btn--block order-form__submit" data-order-submit>
-                            <span data-submit-label>Simpan &amp; Lanjut ke WhatsApp</span>
-                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                <path d="M5 12h14M13 6l6 6-6 6"/>
-                            </svg>
-                        </button>
-
-                        <p class="order-form__privacy">
-                            Data hanya digunakan untuk memproses pesananmu. Harga dan jadwal belum final
-                            sampai dikonfirmasi admin.
-                        </p>
                     </div>
 
-                    <aside class="order-summary" aria-label="Ringkasan pesanan">
-                        <div class="order-summary__card" data-order-summary>
-                            <p class="eyebrow">Ringkasan</p>
+                    <aside class="slip-wrap" aria-label="Ringkasan pesanan">
+                        <div class="slip" data-order-summary>
+                            <div class="slip__head">
+                                <p class="eyebrow">Ringkasan Pesanan</p>
+                                <span class="slip__stamp">
+                                    <span class="slip__stamp-dot" aria-hidden="true"></span>
+                                    Draf
+                                </span>
+                            </div>
 
-                            <div class="order-summary__product">
-                                <img
-                                    src="{{ $products->firstWhere('slug', $selectedProduct)['image_url'] ?? $products->first()['image_url'] }}"
-                                    alt=""
-                                    data-summary-image
-                                >
-                                <div>
-                                    <strong data-summary-name>{{ $products->firstWhere('slug', $selectedProduct)['name'] ?? 'Pilih buket' }}</strong>
-                                    <span data-summary-price>{{ $products->firstWhere('slug', $selectedProduct)['price_label'] ?? 'Harga menyesuaikan' }}</span>
+                            <div class="slip__product">
+                                <div class="slip__product-media">
+                                    <img
+                                        src="{{ $activeProduct['image_url'] ?? '' }}"
+                                        alt="{{ $activeProduct['name'] ?? '' }}"
+                                        data-summary-image
+                                    >
+                                </div>
+                                <div class="slip__product-info">
+                                    <span class="slip__product-kicker">Buket Terpilih</span>
+                                    <strong data-summary-name>{{ $activeProduct['name'] ?? 'Pilih buket' }}</strong>
+                                    <span class="slip__product-price" data-summary-price>{{ $activeProduct['price_label'] ?? 'Harga menyesuaikan' }}</span>
                                 </div>
                             </div>
 
-                            <dl class="order-summary__list">
-                                <div>
+                            <dl class="slip__list">
+                                <div class="slip__row">
                                     <dt>Jumlah</dt>
-                                    <dd data-summary-quantity>1 buket</dd>
+                                    <span class="slip__dots" aria-hidden="true"></span>
+                                    <dd data-summary-quantity>{{ old('quantity', 1) }} buket</dd>
                                 </div>
-                                <div>
+                                <div class="slip__row">
                                     <dt>Tanggal acara</dt>
+                                    <span class="slip__dots" aria-hidden="true"></span>
                                     <dd data-summary-date>Belum dipilih</dd>
                                 </div>
-                                <div>
+                                <div class="slip__row">
+                                    <dt>Anggaran</dt>
+                                    <span class="slip__dots" aria-hidden="true"></span>
+                                    <dd data-summary-budget>{{ $selectedBudget }}</dd>
+                                </div>
+                                <div class="slip__row">
                                     <dt>Pengambilan</dt>
-                                    <dd data-summary-delivery>Ambil sendiri</dd>
+                                    <span class="slip__dots" aria-hidden="true"></span>
+                                    <dd data-summary-delivery>{{ old('delivery_method') === 'delivery' ? 'Dikirim' : 'Ambil sendiri' }}</dd>
                                 </div>
                             </dl>
 
-                            <p class="order-summary__note">
+                            <p class="slip__note">
                                 Harga final menyesuaikan bunga, ukuran, dan detail desain. Admin akan
                                 mengonfirmasi melalui WhatsApp.
                             </p>
 
-                            <div class="order-summary__help">
-                                <span>Butuh bantuan?</span>
+                            <div class="slip__help">
+                                <span>Butuh bantuan memilih?</span>
                                 <a href="{{ $defaultWhatsappUrl }}" target="_blank" rel="noopener">Chat admin</a>
                             </div>
                         </div>
 
-                        <ul class="order-summary__points">
+                        <ul class="slip-points">
                             <li>
-                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                Pesanan tersimpan sebelum lanjut ke WhatsApp
+                                <span class="slip-points__icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" focusable="false"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </span>
+                                Pesanan tersimpan rapi sebelum lanjut ke WhatsApp
                             </li>
                             <li>
-                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                Tidak ada pembayaran di website
+                                <span class="slip-points__icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" focusable="false"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </span>
+                                Tanpa pembayaran langsung di website
                             </li>
                             <li>
-                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                Admin membalas pada jam operasional
+                                <span class="slip-points__icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" focusable="false"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </span>
+                                Bebas konsultasi warna &amp; komposisi bersama admin
                             </li>
                         </ul>
 
-                        <div class="order-summary__contact">
-                            <p>Ingin diskusi dulu sebelum mengisi form?</p>
+                        <div class="slip-invite">
+                            <p>Ingin diskusi konsep dulu sebelum mengisi form?</p>
                             <a class="text-link" href="{{ $defaultWhatsappUrl }}" target="_blank" rel="noopener">
                                 Tanya admin via WhatsApp
                                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
