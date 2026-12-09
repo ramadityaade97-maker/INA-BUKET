@@ -65,11 +65,11 @@ class OrderController extends Controller
         $whatsappUrl = $this->whatsappUrl($order);
         $receipt = $this->receiptData($order, $whatsappUrl);
 
-        $emailSent = $this->sendReceiptEmail($order, $receipt);
+        $emailQueued = $this->queueReceiptEmail($order, $receipt);
 
         $request->session()->put('order_success', $receipt + [
             'email' => $order->email,
-            'email_sent' => $emailSent,
+            'email_sent' => $emailQueued,
         ]);
 
         return redirect()->route('order.success');
@@ -107,31 +107,29 @@ class OrderController extends Controller
         ];
     }
 
-    private function sendReceiptEmail(Order $order, array $receipt): bool
+    private function queueReceiptEmail(Order $order, array $receipt): bool
     {
         if (blank($order->email)) {
             return false;
         }
 
-        try {
-            Mail::to($order->email)->send(
-                new OrderReceiptMail(
-                    $order,
-                    $receipt,
-                    (string) $this->content->get('brand_name', 'Ina Buket')
-                )
-            );
+        $brandName = (string) $this->content->get('brand_name', 'Ina Buket');
 
-            return true;
-        } catch (\Throwable $exception) {
-            Log::warning('Gagal mengirim nota pesanan ke email pelanggan.', [
-                'order_code' => $order->order_code,
-                'email' => $order->email,
-                'error' => $exception->getMessage(),
-            ]);
+        dispatch(function () use ($order, $receipt, $brandName): void {
+            try {
+                Mail::to($order->email)->send(
+                    new OrderReceiptMail($order, $receipt, $brandName)
+                );
+            } catch (\Throwable $exception) {
+                Log::warning('Gagal mengirim nota pesanan ke email pelanggan.', [
+                    'order_code' => $order->order_code,
+                    'email' => $order->email,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        })->afterResponse();
 
-            return false;
-        }
+        return true;
     }
 
     private function whatsappUrl(Order $order): string

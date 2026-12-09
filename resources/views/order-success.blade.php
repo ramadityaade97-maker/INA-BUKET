@@ -69,7 +69,7 @@
 
                     @if (! empty($order['email']) && ! empty($order['email_sent']))
                         <p class="order-success__note" style="margin-bottom: 10px;">
-                            Salinan nota pesanan juga telah dikirim ke <strong>{{ $order['email'] }}</strong>.
+                            Salinan nota pesanan akan dikirim ke <strong>{{ $order['email'] }}</strong>.
                             Jika belum terlihat, cek folder spam/promosi.
                         </p>
                     @elseif (! empty($order['email']))
