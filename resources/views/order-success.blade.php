@@ -67,10 +67,15 @@
                         Lanjutkan ke WhatsApp
                     </a>
 
-                    @if (! empty($order['email']))
+                    @if (! empty($order['email']) && ! empty($order['email_sent']))
                         <p class="order-success__note" style="margin-bottom: 10px;">
                             Salinan nota pesanan juga telah dikirim ke <strong>{{ $order['email'] }}</strong>.
                             Jika belum terlihat, cek folder spam/promosi.
+                        </p>
+                    @elseif (! empty($order['email']))
+                        <p class="order-success__note" style="margin-bottom: 10px;">
+                            Email nota ke <strong>{{ $order['email'] }}</strong> belum berhasil dikirim otomatis.
+                            Silakan simpan kode pesanan ini dan lanjutkan konfirmasi via WhatsApp.
                         </p>
                     @endif
 
