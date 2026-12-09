@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreOrderRequest;
+use App\Mail\OrderReceiptMail;
 use App\Models\Order;
 use App\Services\SiteContentService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class OrderController extends Controller
 {
@@ -60,18 +63,13 @@ class OrderController extends Controller
         ]);
 
         $whatsappUrl = $this->whatsappUrl($order);
+        $receipt = $this->receiptData($order, $whatsappUrl);
 
-        $request->session()->put('order_success', [
-            'code' => $order->order_code,
-            'name' => $order->customer_name,
-            'product' => $order->product_name,
-            'quantity' => $order->quantity,
-            'event_date' => $order->event_date?->locale('id')->translatedFormat('d F Y'),
-            'budget' => $order->budget ?: 'Belum ditentukan',
-            'delivery' => $order->delivery_label,
-            'address' => $order->address,
-            'notes' => $order->design_notes,
-            'whatsapp_url' => $whatsappUrl,
+        $emailSent = $this->sendReceiptEmail($order, $receipt);
+
+        $request->session()->put('order_success', $receipt + [
+            'email' => $order->email,
+            'email_sent' => $emailSent,
         ]);
 
         return redirect()->route('order.success');
@@ -88,6 +86,52 @@ class OrderController extends Controller
         return view('order-success', [
             'order' => $order,
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function receiptData(Order $order, string $whatsappUrl): array
+    {
+        return [
+            'code' => $order->order_code,
+            'name' => $order->customer_name,
+            'product' => $order->product_name,
+            'quantity' => $order->quantity,
+            'event_date' => $order->event_date?->locale('id')->translatedFormat('d F Y'),
+            'budget' => $order->budget ?: 'Belum ditentukan',
+            'delivery' => $order->delivery_label,
+            'address' => $order->address,
+            'notes' => $order->design_notes,
+            'whatsapp_url' => $whatsappUrl,
+        ];
+    }
+
+    private function sendReceiptEmail(Order $order, array $receipt): bool
+    {
+        if (blank($order->email)) {
+            return false;
+        }
+
+        try {
+            Mail::to($order->email)->send(
+                new OrderReceiptMail(
+                    $order,
+                    $receipt,
+                    (string) $this->content->get('brand_name', 'Ina Buket')
+                )
+            );
+
+            return true;
+        } catch (\Throwable $exception) {
+            Log::warning('Gagal mengirim nota pesanan ke email pelanggan.', [
+                'order_code' => $order->order_code,
+                'email' => $order->email,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return false;
+        }
     }
 
     private function whatsappUrl(Order $order): string

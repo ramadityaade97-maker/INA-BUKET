@@ -67,6 +67,13 @@
                         Lanjutkan ke WhatsApp
                     </a>
 
+                    @if (! empty($order['email']))
+                        <p class="order-success__note" style="margin-bottom: 10px;">
+                            Salinan nota pesanan juga telah dikirim ke <strong>{{ $order['email'] }}</strong>.
+                            Jika belum terlihat, cek folder spam/promosi.
+                        </p>
+                    @endif
+
                     <p class="order-success__note">
                         Tombol di atas membuka WhatsApp dengan ringkasan pesananmu. Jika WhatsApp tidak
                         terbuka, hubungi admin melalui Instagram {{ $brand['instagram'] }} dan sebutkan
